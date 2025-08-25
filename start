@@ -1,0 +1,31 @@
+import requests
+import time
+import os
+
+URL = os.environ.get("MONITOR_URL", "https://netmonet.co/")
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
+CHAT_ID = os.environ.get("CHAT_ID")
+INTERVAL = int(os.environ.get("CHECK_INTERVAL", 1800))  # 30 мин
+
+def send_alert(message: str):
+    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+    data = {"chat_id": CHAT_ID, "text": message}
+    try:
+        requests.post(url, data=data, timeout=10)
+    except Exception as e:
+        print("Ошибка отправки:", e)
+
+def check_site():
+    try:
+        resp = requests.get(URL, timeout=10)
+        if resp.status_code != 200:
+            send_alert(f"⚠️ Сайт {URL} недоступен. Код: {resp.status_code}")
+        else:
+            print(f"✅ Сайт доступен. Код: {resp.status_code}")
+    except Exception as e:
+        send_alert(f"❌ Ошибка при обращении к сайту: {e}")
+
+if __name__ == "__main__":
+    while True:
+        check_site()
+        time.sleep(INTERVAL)
